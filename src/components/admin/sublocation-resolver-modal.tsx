@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   MapPin,
   Sparkles,
@@ -58,24 +58,51 @@ export function SublocationResolverModal({
   data,
   onSelectLocality,
 }: SublocationResolverModalProps) {
-  const { cities, addSublocation } = useLocationsStore();
+  const { cities, addCity, addSublocation } = useLocationsStore();
+  const [selectedCityName, setSelectedCityName] = useState("");
+  const [showOtherCityInput, setShowOtherCityInput] = useState(false);
+  const [otherCityInput, setOtherCityInput] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [customLocality, setCustomLocality] = useState("");
   const [rememberAlias, setRememberAlias] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
 
-  // Identify active target city from the resolved data
+  // Sync selected city when modal opens with new resolution data
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedCityName((data?.city || "").trim() || cities[0]?.name || "Vijayawada");
+      setShowOtherCityInput(false);
+      setOtherCityInput("");
+      setSearchTerm("");
+      setCustomLocality("");
+    }
+  }, [isOpen, data?.city, cities]);
+
+  // Available city options: all master cities + detected/selected city if not yet in master list
+  const cityOptions = useMemo(() => {
+    const list = cities.map((c) => c.name);
+    const seen = new Set(list.map((n) => n.toLowerCase().trim()));
+    if (data?.city && !seen.has(data.city.toLowerCase().trim())) {
+      list.push(data.city.trim());
+      seen.add(data.city.toLowerCase().trim());
+    }
+    if (selectedCityName && !seen.has(selectedCityName.toLowerCase().trim())) {
+      list.push(selectedCityName.trim());
+    }
+    return list;
+  }, [cities, data?.city, selectedCityName]);
+
+  // Identify active target city from selectedCityName (do NOT silently fall back to Vijayawada for another city)
   const targetCity: LocationCity | undefined = useMemo(() => {
-    if (!data?.city) return cities[0];
-    const clean = data.city.toLowerCase().trim();
+    const clean = (selectedCityName || data?.city || "").toLowerCase().trim();
+    if (!clean) return cities[0];
     return (
       cities.find((c) => c.name.toLowerCase().trim() === clean) ||
-      cities.find((c) => clean.includes(c.name.toLowerCase().trim())) ||
-      cities[0]
+      cities.find((c) => clean.includes(c.name.toLowerCase().trim()))
     );
-  }, [data?.city, cities]);
+  }, [selectedCityName, data?.city, cities]);
 
-  const cityName = targetCity?.name || data?.city || "Vijayawada";
+  const cityName = targetCity?.name || selectedCityName || data?.city || "Vijayawada";
   const existingSublocations = useMemo(() => targetCity?.sublocations || [], [targetCity]);
 
   // Coordinates lookup table for master sublocations
@@ -191,6 +218,19 @@ export function SublocationResolverModal({
           name: candidateName,
           tagline: `${candidateName}, ${cityName}`,
         });
+      } else {
+        await addCity({
+          name: cityName,
+          tagline: `Explore properties in ${cityName}`,
+          isHeroPill: true,
+          sublocations: [
+            {
+              id: `sub-${Date.now()}`,
+              name: candidateName,
+              tagline: `${candidateName}, ${cityName}`,
+            },
+          ],
+        });
       }
 
       await fetch("/api/admin/sublocations", {
@@ -254,6 +294,91 @@ export function SublocationResolverModal({
               <span className="truncate flex-1 font-mono text-[11px] text-zinc-300">{data.address}</span>
             </div>
           )}
+
+          {/* City Selector: Switch or Add Other Cities */}
+          <div className="mt-2.5 pt-2.5 border-t border-zinc-900 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                City
+              </span>
+              {!targetCity && (
+                <span className="text-[10px] font-semibold text-amber-400">
+                  New city — will be added automatically
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {cityOptions.map((cName) => {
+                const active = cName.toLowerCase().trim() === cityName.toLowerCase().trim();
+                return (
+                  <button
+                    key={`city-opt-${cName}`}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCityName(cName);
+                      setShowOtherCityInput(false);
+                      setSearchTerm("");
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                      active
+                        ? "bg-amber-500 text-black border-amber-500"
+                        : "bg-zinc-900 text-zinc-300 border-zinc-800 hover:bg-zinc-800 hover:text-white"
+                    }`}
+                  >
+                    {cName}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setShowOtherCityInput((prev) => !prev)}
+                className="px-2.5 py-1 rounded-lg text-xs font-bold border border-dashed border-zinc-700 bg-zinc-950 text-zinc-300 hover:text-white hover:border-zinc-500 transition-all cursor-pointer flex items-center gap-1"
+              >
+                <PlusCircle className="w-3 h-3 text-amber-500" />
+                <span>Other City</span>
+              </button>
+            </div>
+
+            {showOtherCityInput && (
+              <div className="flex items-center gap-2 pt-1">
+                <Input
+                  type="text"
+                  placeholder="Type city name (e.g. Hyderabad, Visakhapatnam)..."
+                  value={otherCityInput}
+                  onChange={(e) => setOtherCityInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      const clean = otherCityInput.trim();
+                      if (clean) {
+                        setSelectedCityName(clean);
+                        setShowOtherCityInput(false);
+                        setOtherCityInput("");
+                        setSearchTerm("");
+                      }
+                    }
+                  }}
+                  className="h-9 text-xs bg-zinc-900 border-zinc-800 text-white placeholder:text-zinc-500 rounded-lg flex-1"
+                />
+                <Button
+                  type="button"
+                  onClick={() => {
+                    const clean = otherCityInput.trim();
+                    if (clean) {
+                      setSelectedCityName(clean);
+                      setShowOtherCityInput(false);
+                      setOtherCityInput("");
+                      setSearchTerm("");
+                    }
+                  }}
+                  disabled={!otherCityInput.trim()}
+                  className="h-9 px-3 bg-white hover:bg-zinc-200 text-black font-bold text-xs rounded-lg shrink-0"
+                >
+                  Use City
+                </Button>
+              </div>
+            )}
+          </div>
 
           {/* Alias Remember Option */}
           {validDetectedName && (

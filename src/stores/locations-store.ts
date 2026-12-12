@@ -91,7 +91,7 @@ export const useLocationsStore = create<LocationsState>()(
         locality: "",
         label: "Vijayawada",
       },
-      userSelectedCity: "Vijayawada",
+      userSelectedCity: "",
       userSelectedLocalities: [],
       isLoading: false,
 
@@ -173,7 +173,7 @@ export const useLocationsStore = create<LocationsState>()(
                   locality: data.locality || "",
                   label: data.label || data.city,
                 },
-                userSelectedCity: state.userSelectedCity || data.city,
+                userSelectedCity: state.userSelectedCity,
               }));
             }
           }
@@ -571,6 +571,10 @@ export const useLocationsStore = create<LocationsState>()(
     }),
     {
       name: "road_master_locations_store",
+      version: 2,
+      migrate: () => ({
+        userSelectedCity: "",
+      }),
       partialize: (state) => ({
         userSelectedCity: state.userSelectedCity,
       }),

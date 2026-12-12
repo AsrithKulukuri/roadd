@@ -566,7 +566,7 @@ export function HeroSection() {
   const matchingCount = useMemo(() => {
     let count = 0;
     const isAnyMax = heroBudget[1] >= 500000000;
-    const targetCity = (userSelectedCity || defaultLocation?.city || "Vijayawada").toLowerCase().trim();
+    const targetCity = (userSelectedCity || "").toLowerCase().trim();
     const targetLocs = (userSelectedLocalities || []).map((l) => l.toLowerCase().trim()).filter(Boolean);
 
     // Get all sublocalities for targetCity (e.g. Edupugallu for Vijayawada)
@@ -1303,7 +1303,7 @@ export function HeroSection() {
               >
                 <SolidMapPin className="w-4 h-4 text-amber-500 shrink-0" />
                 <span className="font-extrabold text-slate-950 whitespace-nowrap">
-                  {userSelectedCity || activeLocationCity?.name || "Vijayawada"}
+                  {userSelectedCity || "Select City"}
                 </span>
                 <ChevronDown
                   strokeWidth={2.5}

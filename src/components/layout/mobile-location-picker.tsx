@@ -55,10 +55,14 @@ export function MobileLocationPicker({ isTransparent = false }: MobileLocationPi
     (sub) => !isProjectOrBuilder(sub.name)
   );
 
-  // When opening, initialize selected localities from URL or global store
+  // When opening, initialize selected city & localities from URL or global store
   useEffect(() => {
     if (open) {
-      if (targetCity) setActiveCityId(targetCity.id);
+      const initialName = userSelectedCity || defaultLocation?.city || "Vijayawada";
+      const initialCity =
+        cities.find((item) => item.name.toLowerCase() === initialName.toLowerCase()) ||
+        cities[0];
+      if (initialCity) setActiveCityId(initialCity.id);
       const localityParam = params.get("locality") || params.get("localities") || "";
       if (localityParam) {
         setSelectedLocalities(localityParam.split(",").map(l => l.trim()).filter(Boolean));
@@ -68,10 +72,11 @@ export function MobileLocationPicker({ isTransparent = false }: MobileLocationPi
         setSelectedLocalities([]);
       }
     }
-  }, [open, params, userSelectedLocalities, targetCity]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
-  // Always show ONLY default location or selected city name in the top navbar, not sublocation
-  const label = userSelectedCity || defaultLocation?.label || defaultLocation?.city || "Vijayawada";
+  // Show selected city name in the top navbar, or "Select City" when none is chosen
+  const label = userSelectedCity || "Select City";
 
   const toggleSublocation = (name: string) => {
     setSelectedLocalities((prev) => {
@@ -108,8 +113,8 @@ export function MobileLocationPicker({ isTransparent = false }: MobileLocationPi
 
   const row = "flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-border-default bg-bg-card px-3.5 py-3 text-left text-sm font-semibold transition-colors hover:border-amber-500 hover:bg-amber-500/5 focus-visible:outline-2 focus-visible:outline-amber-500";
 
-  // Only show cities that have available sublocations or match the current city
-  const availableCities = cities.filter(c => (c.sublocations && c.sublocations.length > 0) || c.name.toLowerCase() === cityName.toLowerCase());
+  // Show all configured cities (matching desktop hero city tabs)
+  const availableCities = cities;
 
   return (
     <div className="ml-auto shrink-0 sm:hidden">
