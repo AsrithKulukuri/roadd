@@ -571,16 +571,12 @@ export const useLocationsStore = create<LocationsState>()(
     }),
     {
       name: "road_master_locations_store",
-      version: 2,
-      migrate: () => ({
-        userSelectedCity: "",
-      }),
-      partialize: (state) => ({
-        userSelectedCity: state.userSelectedCity,
-      }),
-      merge: (persistedState: any, currentState) => ({
+      version: 3,
+      migrate: () => ({}),
+      partialize: () => ({}),
+      merge: (_persistedState: any, currentState) => ({
         ...currentState,
-        ...(typeof persistedState === "object" && persistedState !== null ? persistedState : {}),
+        userSelectedCity: "",
         userSelectedLocalities: [],
       }),
     }

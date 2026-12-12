@@ -359,12 +359,13 @@ export function HeroSection() {
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
 
   useEffect(() => {
+    setUserSelectedLocation("", []);
     fetchBanners();
     fetchMasterLocations();
     fetchCategories();
     fetchProperties();
     fetchProjects();
-  }, [fetchBanners, fetchMasterLocations, fetchCategories, fetchProperties, fetchProjects]);
+  }, [setUserSelectedLocation, fetchBanners, fetchMasterLocations, fetchCategories, fetchProperties, fetchProjects]);
 
   // Hero cities (only those marked as isHeroPill, or fallback to first 3)
   const heroCities = useMemo(() => {
